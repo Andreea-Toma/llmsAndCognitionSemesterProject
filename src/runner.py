@@ -9,28 +9,46 @@ Output layout (under --out-dir):
     raw/<model>__<task>__<condition>.jsonl
     hidden_states/<model>__<task>__<condition>/<first_item_id>.npy (+ .json with item ids)
 """
-
-#   What it does
-#    It reads the items file and builds the prompt for each condition with build_prompt.
-#    It generates greedily with a 30-token cap and stops at the first newline.
-#    It writes one Results line per item to raw/<model>__<task>__<condition>.jsonl, with the fields from your schema.
-#    It skips items already done, so you can re-run it after a crash.
-#    For Noun Class it also adds yes_logit, no_logit, label_pred and label_correct (the label scoring from your plan).
-#    It saves hidden states (float16, last prompt token, all layers) for the first N items per task and difficulty, as .npy chunks plus a .json listing the item ids.
-#    If a batch runs out of memory, it falls back to one prompt at a time.
-
 import argparse
 import json
+import re
 import time
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, StoppingCriteria, StoppingCriteriaList
 
 from src.parse import is_correct, parse_answer
 from src.prompts import CONDITIONS, build_prompt
+
+
+COT_SUFFIX = "\n\nThink step by step, then finish with a line of the form 'Final answer: <answer>'.\n"
+
+
+class FinalAnswerStop(StoppingCriteria):
+    """Stop each sequence once it has written a complete 'Final answer: ...' line."""
+
+    def __init__(self, tok, n_prompt):
+        self.tok, self.n_prompt = tok, n_prompt
+
+    def __call__(self, input_ids, scores, **kwargs):
+        start = max(self.n_prompt, input_ids.shape[1] - 48)
+        tails = self.tok.batch_decode(input_ids[:, start:], skip_special_tokens=True)
+        return torch.tensor([bool(re.search(r"Final answer:[^\n]*\n", t, re.I)) for t in tails],
+                            device=input_ids.device)
+
+
+def extract_final_answer(text):
+    m = re.search(r"Final answer:\s*([^\n]*)", text, re.I)
+    if not m:
+        return None
+    ans = m.group(1).strip()
+    b = re.search(r"\\boxed\{([^}]*)\}", ans)
+    if b:
+        ans = b.group(1)
+    return ans.strip(" *$`'\".")
 
 
 def read_items(path, tasks, limit_per_cell):
@@ -70,19 +88,22 @@ def yes_no_ids(tok):
     return ids
 
 
-def generate_batch(model, tok, prompts, max_new, want_hs):
+def generate_batch(model, tok, prompts, max_new, want_hs, cot=False):
     enc = tok(prompts, return_tensors="pt", padding=True).to(model.device)
+    if cot:  # let the model reason; stop after its 'Final answer:' line
+        stop_kw = dict(stopping_criteria=StoppingCriteriaList([FinalAnswerStop(tok, enc["input_ids"].shape[1])]))
+    else:    # direct answer: stop at the first newline
+        stop_kw = dict(stop_strings=["\n"], tokenizer=tok)
     with torch.no_grad():
         out = model.generate(
             **enc,
             max_new_tokens=max_new,
             do_sample=False,
-            stop_strings=["\n"],
-            tokenizer=tok,
             pad_token_id=tok.pad_token_id,
             return_dict_in_generate=True,
-            output_scores=True,
+            output_scores=not cot,  # scores for every step would be huge with long reasoning
             output_hidden_states=want_hs,
+            **stop_kw,
         )
     n_prompt = enc["input_ids"].shape[1]
     gen = out.sequences[:, n_prompt:]
@@ -93,7 +114,7 @@ def generate_batch(model, tok, prompts, max_new, want_hs):
             "prompt_tokens": int(enc["attention_mask"][i].sum()),
             "gen_tokens": int((gen[i] != tok.pad_token_id).sum()),
             "full_text": text,
-            "first_logits": out.scores[0][i].float().cpu(),
+            "first_logits": None if cot else out.scores[0][i].float().cpu(),
         })
     hs = None
     if want_hs:  # hidden_states[0] = prompt step; last position = last prompt token (left padding)
@@ -114,8 +135,13 @@ def main():
     ap.add_argument("--hs-per-cell", type=int, default=0, help="save hidden states for first N items per task x difficulty")
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--hs-batch-size", type=int, default=4)
-    ap.add_argument("--max-new-tokens", type=int, default=30)
+    ap.add_argument("--max-new-tokens", type=int, default=None, help="default 30 (direct) or 384 (--cot)")
+    ap.add_argument("--cot", action="store_true", help="chain-of-thought mode: reasoning allowed, answer read from 'Final answer:' line")
     args = ap.parse_args()
+    if args.max_new_tokens is None:
+        args.max_new_tokens = 384 if args.cot else 30
+    if args.cot:
+        args.hs_per_cell = 0  # no hidden states in CoT mode
 
     short = args.model.split("/")[-1]
     out = Path(args.out_dir)
@@ -142,13 +168,13 @@ def main():
     tasks = args.tasks or sorted({it["task"] for it in items})
     for task in tasks:
         for cond in args.conditions:
-            stem = f"{short}__{task}__{cond}"
+            stem = f"{short}__{task}__{cond}" + ("__cot" if args.cot else "")
             path = out / "raw" / f"{stem}.jsonl"
             done = done_ids(path)
             todo = [it for it in items if it["task"] == task and it["item_id"] not in done]
             if not todo:
                 continue
-            prompts = {it["item_id"]: build_prompt(it, cond) for it in todo}
+            prompts = {it["item_id"]: build_prompt(it, cond) + (COT_SUFFIX if args.cot else "") for it in todo}
             groups = [
                 ([it for it in todo if it["item_id"] in hs_set], args.hs_batch_size, True),
                 ([it for it in todo if it["item_id"] not in hs_set], args.batch_size, False),
@@ -160,12 +186,12 @@ def main():
                     batch = group[k:k + bs]
                     ps = [prompts[it["item_id"]] for it in batch]
                     try:
-                        res, hs = generate_batch(model, tok, ps, args.max_new_tokens, want_hs)
+                        res, hs = generate_batch(model, tok, ps, args.max_new_tokens, want_hs, args.cot)
                     except torch.cuda.OutOfMemoryError:  # fall back to one prompt at a time
                         torch.cuda.empty_cache()
                         res, hs_parts = [], []
                         for p in ps:
-                            r, h = generate_batch(model, tok, [p], args.max_new_tokens, want_hs)
+                            r, h = generate_batch(model, tok, [p], args.max_new_tokens, want_hs, args.cot)
                             res += r
                             if want_hs:
                                 hs_parts.append(h)
@@ -181,18 +207,27 @@ def main():
 
                     with open(path, "a") as f:
                         for it, r in zip(batch, res):
-                            raw = r["full_text"].split("\n")[0]
-                            extracted, parseable = parse_answer(task, raw)
+                            if args.cot:
+                                raw = r["full_text"]
+                                final = extract_final_answer(raw)
+                                extracted, parseable = parse_answer(task, final) if final is not None else (None, False)
+                                correct = bool(parseable and extracted == it["answer"])
+                                truncated = final is None and r["gen_tokens"] >= args.max_new_tokens
+                            else:
+                                raw = r["full_text"].split("\n")[0]
+                                extracted, parseable = parse_answer(task, raw)
+                                correct = is_correct(it, raw)
+                                truncated = r["gen_tokens"] >= args.max_new_tokens and "\n" not in r["full_text"]
                             row = {
                                 "item_id": it["item_id"], "model": args.model, "tuning": args.tuning,
-                                "condition": cond, "template_id": f"{cond}_v1",
+                                "condition": cond, "template_id": f"{cond}_cot_v1" if args.cot else f"{cond}_v1", "cot": args.cot,
                                 "task": task, "difficulty": it["difficulty"], "rule_id": it["rule_id"],
                                 "prompt_tokens": r["prompt_tokens"], "gen_tokens": r["gen_tokens"],
-                                "truncated": r["gen_tokens"] >= args.max_new_tokens and "\n" not in r["full_text"],
+                                "truncated": truncated,
                                 "raw_output": raw, "extracted": extracted, "parseable": parseable,
-                                "correct": is_correct(it, raw),
+                                "correct": correct,
                             }
-                            if task == "noun_class_agreement":  # label scoring: compare Yes/No logits
+                            if task == "noun_class_agreement" and not args.cot:  # label scoring: compare Yes/No logits
                                 lg = r["first_logits"]
                                 y = max(lg[i].item() for i in yn["Yes"])
                                 no = max(lg[i].item() for i in yn["No"])
