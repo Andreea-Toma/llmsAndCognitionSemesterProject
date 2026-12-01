@@ -40,15 +40,23 @@ class FinalAnswerStop(StoppingCriteria):
                             device=input_ids.device)
 
 
-def extract_final_answer(text):
+def extract_final_answer(task, text):
+    """Take the answer after 'Final answer:' even if the model keeps writing on the same line."""
     m = re.search(r"Final answer:\s*([^\n]*)", text, re.I)
     if not m:
         return None
-    ans = m.group(1).strip()
+    ans = re.sub(r"[*$`]", "", m.group(1)).strip()
     b = re.search(r"\\boxed\{([^}]*)\}", ans)
     if b:
         ans = b.group(1)
-    return ans.strip(" *$`'\".")
+    ans = ans.strip(" '\"")
+    if task == "operator_function":
+        k = re.match(r"-?\d+", ans)
+    elif task == "noun_class_agreement":
+        k = re.match(r"(yes|no)\b", ans, re.I)
+    else:  # letter strings: leading single letters separated by spaces
+        k = re.match(r"([A-Za-z](?:\s+[A-Za-z])*)(?![A-Za-z])", ans)
+    return k.group(0) if k else ans.strip(".")
 
 
 def read_items(path, tasks, limit_per_cell):
@@ -135,11 +143,11 @@ def main():
     ap.add_argument("--hs-per-cell", type=int, default=0, help="save hidden states for first N items per task x difficulty")
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--hs-batch-size", type=int, default=4)
-    ap.add_argument("--max-new-tokens", type=int, default=None, help="default 30 (direct) or 384 (--cot)")
+    ap.add_argument("--max-new-tokens", type=int, default=None, help="default 30 (direct) or 512 (--cot)")
     ap.add_argument("--cot", action="store_true", help="chain-of-thought mode: reasoning allowed, answer read from 'Final answer:' line")
     args = ap.parse_args()
     if args.max_new_tokens is None:
-        args.max_new_tokens = 384 if args.cot else 30
+        args.max_new_tokens = 512 if args.cot else 30
     if args.cot:
         args.hs_per_cell = 0  # no hidden states in CoT mode
 
@@ -209,7 +217,7 @@ def main():
                         for it, r in zip(batch, res):
                             if args.cot:
                                 raw = r["full_text"]
-                                final = extract_final_answer(raw)
+                                final = extract_final_answer(task, raw)
                                 extracted, parseable = parse_answer(task, final) if final is not None else (None, False)
                                 correct = bool(parseable and extracted == it["answer"])
                                 truncated = final is None and r["gen_tokens"] >= args.max_new_tokens
