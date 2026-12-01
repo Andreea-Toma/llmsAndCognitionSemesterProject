@@ -34,17 +34,19 @@ from src.prompts import CONDITIONS, build_prompt
 
 
 def read_items(path, tasks, limit_per_cell):
-    items, seen = [], Counter()
+    cells = {}
     with open(path) as f:
         for line in f:
             it = json.loads(line)
             if tasks and it["task"] not in tasks:
                 continue
-            cell = (it["task"], it["difficulty"])
-            if limit_per_cell and seen[cell] >= limit_per_cell:
-                continue
-            seen[cell] += 1
-            items.append(it)
+            cells.setdefault((it["task"], it["difficulty"]), []).append(it)
+    items = []
+    for cell_items in cells.values():
+        if limit_per_cell and limit_per_cell < len(cell_items):
+            step = len(cell_items) / limit_per_cell
+            cell_items = [cell_items[int(i * step)] for i in range(limit_per_cell)]
+        items += cell_items
     return items
 
 
