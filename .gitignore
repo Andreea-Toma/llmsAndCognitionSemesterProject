@@ -1,0 +1,8 @@
+﻿__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+results/hidden_states/*
+!results/hidden_states/.gitkeep
+results/raw/*.jsonl
+*.npy
