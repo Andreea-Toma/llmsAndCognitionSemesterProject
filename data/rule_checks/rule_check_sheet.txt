@@ -1,0 +1,54 @@
+RULE CLARITY CHECK - Position Shift
+Solve each item USING ONLY THE RULE. Do not look for patterns in other items.
+Write your answer as letters separated by spaces. Note anything unclear.
+
+--- Item 1 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 1 x n places: the 1st letter moves 1, the 2nd moves 2, the 3rd moves 3, and so on.
+Input: r x c u x
+Your answer: ________
+
+--- Item 2 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 3 x n places: the 1st letter moves 3, the 2nd moves 6, the 3rd moves 9, and so on.
+Input: n g q g
+Your answer: ________
+
+--- Item 3 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 3 x n places: the 1st letter moves 3, the 2nd moves 6, the 3rd moves 9, and so on.
+Input: i n a
+Your answer: ________
+
+--- Item 4 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 2 x n places: the 1st letter moves 2, the 2nd moves 4, the 3rd moves 6, and so on.
+Input: q t j
+Your answer: ________
+
+--- Item 5 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 3 x n places: the 1st letter moves 3, the 2nd moves 6, the 3rd moves 9, and so on.
+Input: j k b h
+Your answer: ________
+
+--- Item 6 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 3 x n places: the 1st letter moves 3, the 2nd moves 6, the 3rd moves 9, and so on.
+Input: c m g h t
+Your answer: ________
+
+--- Item 7 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 2 x n places: the 1st letter moves 2, the 2nd moves 4, the 3rd moves 6, and so on.
+Input: x x i
+Your answer: ________
+
+--- Item 8 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 3 x n places: the 1st letter moves 3, the 2nd moves 6, the 3rd moves 9, and so on.
+Input: p x g
+Your answer: ________
+
+--- Item 9 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 1 x n places: the 1st letter moves 1, the 2nd moves 2, the 3rd moves 3, and so on.
+Input: e j i p
+Your answer: ________
+
+--- Item 10 ---
+Rule: Each letter of the input is replaced by a letter further along the alphabet (after z it wraps around to a). The letter in position n moves forward 2 x n places: the 1st letter moves 2, the 2nd moves 4, the 3rd moves 6, and so on.
+Input: w n w u o
+Your answer: ________
+

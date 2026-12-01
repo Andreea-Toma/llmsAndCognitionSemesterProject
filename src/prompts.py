@@ -4,19 +4,20 @@ Item format (one JSON object per line in all_items.jsonl / paper_items.jsonl):
   item_id, task, difficulty, input, answer, rule_id, rule_text, demos
   demos = [{"input": ..., "output": ...}, ...]   (own demos for each item)
 
-Conditions: rules | examples | combined | examples_fmt
+Conditions: rules | examples | combined | examples_fmt | zero_shot
   rules         = rule in words + format hint + problem
   examples      = ONLY solved pairs, then "<input> ->"  (no instruction at all)
   combined      = rule + format hint + pairs + problem
   examples_fmt  = pairs + format hint (NO rule) + "<input> ->"
+  zero_shot     = format hint + the problem only (NO rule, NO examples)
 
 Every prompt of a condition ends at the same spot:
-  rules / combined          -> "Answer:"
+  rules / combined / zero_shot -> "Answer:"
   examples / examples_fmt   -> "<input> →"
 """
 import json
 
-CONDITIONS = ["rules", "examples", "combined", "examples_fmt"]
+CONDITIONS = ["rules", "examples", "combined", "examples_fmt", "zero_shot"]
 
 HINT = {
     "position_shift": "Answer with the transformed letters only.",
@@ -45,4 +46,6 @@ def build_prompt(item, condition):
         return f"{item['rule_text']} {hint}\n\nExamples:\n{demos}\n\n{problem}"
     if condition == "examples_fmt":
         return f"{demos}\n\n{hint}\n\n{plain}"
+    if condition == "zero_shot":
+        return f"{hint}\n\n{problem}"
     raise ValueError(f"unknown condition: {condition}")

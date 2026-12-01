@@ -1,0 +1,54 @@
+RULE CLARITY CHECK - Symbol Substitution
+Solve each item USING ONLY THE RULE. Do not look for patterns in other items.
+Write your answer as letters separated by spaces. Note anything unclear.
+
+--- Item 1 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes F, B becomes E, C becomes D, D becomes C, E becomes B, F becomes A.
+Input: A E B
+Your answer: ________
+
+--- Item 2 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes F, B becomes E, C becomes D, D becomes C, E becomes B, F becomes A.
+Input: F E B B
+Your answer: ________
+
+--- Item 3 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes B, B becomes C, C becomes D, D becomes E, E becomes F, F becomes A.
+Input: D F D A
+Your answer: ________
+
+--- Item 4 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes B, B becomes C, C becomes D, D becomes E, E becomes F, F becomes A.
+Input: D C A F E
+Your answer: ________
+
+--- Item 5 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes D, B becomes A, C becomes B, D becomes C, E becomes F, F becomes E.
+Input: B B E F E
+Your answer: ________
+
+--- Item 6 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes B, B becomes C, C becomes D, D becomes E, E becomes F, F becomes A.
+Input: D C E E
+Your answer: ________
+
+--- Item 7 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes D, B becomes A, C becomes B, D becomes C, E becomes F, F becomes E.
+Input: F E F
+Your answer: ________
+
+--- Item 8 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes D, B becomes A, C becomes B, D becomes C, E becomes F, F becomes E.
+Input: C E C E B
+Your answer: ________
+
+--- Item 9 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes D, B becomes A, C becomes B, D becomes C, E becomes F, F becomes E.
+Input: B C E
+Your answer: ________
+
+--- Item 10 ---
+Rule: Each letter in the input is replaced by another letter, one by one. The replacements are: A becomes F, B becomes E, C becomes D, D becomes C, E becomes B, F becomes A.
+Input: C B F
+Your answer: ________
+

@@ -1,0 +1,11 @@
+ANSWER KEY (do not send to the person solving)
+Item 1 [easy, perm_2]: A E B -> F B E
+Item 2 [medium, perm_2]: F E B B -> A B E E
+Item 3 [medium, perm_1]: D F D A -> E A E B
+Item 4 [hard, perm_1]: D C A F E -> E D B A F
+Item 5 [hard, perm_0]: B B E F E -> A A F E F
+Item 6 [medium, perm_1]: D C E E -> E D F F
+Item 7 [easy, perm_0]: F E F -> E F E
+Item 8 [hard, perm_0]: C E C E B -> B F B F A
+Item 9 [easy, perm_0]: B C E -> A B F
+Item 10 [easy, perm_2]: C B F -> D E A
